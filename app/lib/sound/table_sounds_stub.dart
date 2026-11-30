@@ -10,6 +10,4 @@ void playYourTurn() {}
 
 void playHandOver(bool roundOver) {}
 
-void playWinFlourish() {}
-
-void stopWinFlourish() {}
+void playFlourish() {}

@@ -3,7 +3,9 @@ import "package:big_two/rules/game.dart";
 import "package:big_two/screens/online_page.dart";
 import "package:big_two/screens/practice_page.dart";
 import "package:big_two/theme.dart";
+import "package:big_two/version.dart";
 import "package:flutter/material.dart";
+import "package:package_info_plus/package_info_plus.dart";
 import "package:shared_preferences/shared_preferences.dart";
 import "package:supabase_flutter/supabase_flutter.dart";
 
@@ -116,7 +118,10 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: ListView(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
             const Text("Big Two", style: TextStyle(fontSize: 48, fontWeight: FontWeight.w800)),
@@ -190,7 +195,46 @@ class _HomePageState extends State<HomePage> {
               style: TextStyle(color: Colors.white70, height: 1.4),
             ),
           ],
+              ),
+            ),
+            const AppVersionFooter(),
+          ],
         ),
+      ),
+    );
+  }
+}
+
+/// Small muted footer. Reads the version Flutter baked into the build, which
+/// comes from pubspec.yaml, and shows the bundled copy if that read fails.
+class AppVersionFooter extends StatefulWidget {
+  const AppVersionFooter({super.key});
+
+  @override
+  State<AppVersionFooter> createState() => _AppVersionFooterState();
+}
+
+class _AppVersionFooterState extends State<AppVersionFooter> {
+  String _version = bundledAppVersion;
+
+  @override
+  void initState() {
+    super.initState();
+    PackageInfo.fromPlatform().then((info) {
+      if (!mounted || info.version.isEmpty) return;
+      setState(() => _version = info.version);
+    }, onError: (_) {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
+      child: Text(
+        "Version $_version",
+        key: const Key("app-version"),
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white38, fontSize: 13),
       ),
     );
   }

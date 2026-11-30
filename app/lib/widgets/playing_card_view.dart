@@ -9,6 +9,7 @@ class PlayingCardView extends StatelessWidget {
   final PlayingCard? card;
   final bool selected;
   final double width;
+  final bool glow;
   final VoidCallback? onTap;
   final GestureDragStartCallback? onDragStart;
   final GestureDragUpdateCallback? onDragUpdate;
@@ -19,6 +20,7 @@ class PlayingCardView extends StatelessWidget {
     required this.card,
     this.selected = false,
     this.width = 72,
+    this.glow = false,
     this.onTap,
     this.onDragStart,
     this.onDragUpdate,
@@ -48,7 +50,10 @@ class PlayingCardView extends StatelessWidget {
             color: face == null ? const Color(0xFF1E4D8C) : cardFace,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: selected ? gold : const Color(0xFF2A2A2A), width: selected ? 4 : 1.5),
-            boxShadow: const [BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 3))],
+            boxShadow: [
+              const BoxShadow(color: Color(0x66000000), blurRadius: 6, offset: Offset(0, 3)),
+              if (glow) BoxShadow(color: gold.withValues(alpha: 0.9), blurRadius: 16, spreadRadius: 1),
+            ],
           ),
           child: face == null ? _back() : (isCourtRank(face.rank) ? _court(context, face) : _face(context, face)),
         ),
