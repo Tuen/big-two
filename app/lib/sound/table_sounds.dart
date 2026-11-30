@@ -1,6 +1,8 @@
-import "table_sounds_web.dart" if (dart.library.io) "table_sounds_stub.dart" as impl;
+import "table_sounds_web.dart" if (dart.library.io) "table_sounds_stub.dart"
+    as impl;
 
-/// Deal, play, pass, your turn, and hand over. Silent until the first tap.
+/// Deal, play, pass, your turn, hand over, and the winning flourish.
+/// Silent until the first tap, and silent while Sounds is off.
 class TableSounds {
   static final TableSounds instance = TableSounds._();
   TableSounds._();
@@ -21,15 +23,9 @@ class TableSounds {
   void playCard() => _play(impl.playCard);
   void pass() => _play(impl.playPass);
   void yourTurn() => _play(impl.playYourTurn);
-  void handOver({required bool roundOver}) => _play(() => impl.playHandOver(roundOver));
-  void winFlourish() => _play(impl.playWinFlourish);
-  void stopWinFlourish() {
-    try {
-      impl.stopWinFlourish();
-    } catch (_) {
-      // Stopping a sound that never started is fine.
-    }
-  }
+  void handOver({required bool roundOver}) =>
+      _play(() => impl.playHandOver(roundOver));
+  void flourish() => _play(impl.playFlourish);
 
   void _play(void Function() fn) {
     if (!enabled || !_unlocked) return;

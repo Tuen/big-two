@@ -6,14 +6,16 @@ import "package:big_two/online/snapshot.dart";
 import "package:big_two/rules/cards.dart";
 import "package:big_two/rules/combo.dart";
 import "package:big_two/rules/commit.dart";
+import "package:big_two/rules/flourish.dart";
 import "package:big_two/rules/game.dart";
 import "package:big_two/rules/score.dart";
 import "package:big_two/sound/table_sounds.dart";
 import "package:big_two/theme.dart";
+import "package:big_two/widgets/hand_end_panel.dart";
 import "package:big_two/widgets/leave_guard.dart";
+import "package:big_two/widgets/leftover_cards.dart";
 import "package:big_two/widgets/score_sheet.dart";
 import "package:big_two/widgets/table_view.dart";
-import "package:big_two/widgets/win_flourish.dart";
 import "package:flutter/material.dart" hide Step;
 import "package:flutter/services.dart";
 import "package:shared_preferences/shared_preferences.dart";
@@ -916,71 +918,71 @@ class _PracticePageState extends State<PracticePage> {
 
   Widget _summary(HandState state) {
     final result = _result!;
-    final winner = result.winner == null ? "Nobody went out" : "${_names[result.winner!]} wins the hand";
     final roundWinner = roundWinnerName(_names, result.runningTotals, result.roundOver);
     final bonuses = result.bonuses.map((bonus) => "${_names[bonus.seat]} ${bonus.combo} +${bonus.pointsEach}").join("; ");
-    return Scaffold(
-      appBar: AppBar(title: Text(result.roundOver ? "Round over" : "Hand over"), actions: [
-        TextButton(onPressed: _scores, child: const Text("Scores")),
-      ]),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(20),
+    final cue = flourishCue(
+      closedReason: result.closedReason,
+      winner: result.winner,
+      names: _names,
+      trickCards: state.trickCards,
+      trickSeat: state.trickSeat,
+    );
+    return HandEndPanel(
+      key: ValueKey("practice-end-$_round-${_hands.length}"),
+      title: result.roundOver ? "Round over" : "Hand over",
+      appBarActions: [TextButton(onPressed: _scores, child: const Text("Scores"))],
+      flourish: cue,
+      soundOn: _sound,
+      afterFlourish: LeftoverCards(
+        names: _names,
+        hands: [for (final hand in state.hands) sortCards(hand, "rank")],
+      ),
+      footer: result.roundOver
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                WinnerPulse(text: winner),
-                const SizedBox(height: 8),
-                Text(_banner, style: const TextStyle(fontSize: 18)),
-                const SizedBox(height: 16),
-                for (var seat = 0; seat < 4; seat++) ...[
-                  Text(
-                    "${_names[seat]}: ${result.cardsLeft[seat]} cards, ${result.handPoints[seat]} this hand, total ${result.runningTotals[seat]}",
-                    style: TextStyle(fontSize: 18, color: result.runningTotals[seat] >= 50 ? gold : Colors.white),
-                  ),
-                  LeftoverCards(cards: state.hands[seat]),
-                ],
-                if (bonuses.isNotEmpty) Text(bonuses, style: const TextStyle(fontSize: 16, color: gold)),
-                if (roundWinner != null) ...[
-                  const SizedBox(height: 8),
-                  Text("Round winner: $roundWinner", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: gold)),
-                ],
-                if (_deck != null && _commitment != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    commitDeck(parseCards(_deck!.split(","))).commitment == _commitment
-                        ? "The revealed deal matches the commitment made at the start."
-                        : "The revealed deal does not match.",
-                    style: const TextStyle(fontSize: 16),
-                  ),
-                ],
+                const Text("You can change the player order before the next round is dealt."),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => setState(() {
+                    _state = null;
+                    _result = null;
+                    _startingRound = true;
+                    _cover = false;
+                    _selected.clear();
+                  }),
+                  child: const Text("New round"),
+                ),
               ],
-            ),
+            )
+          : FilledButton(onPressed: _deal, child: const Text("Deal next hand")),
+      children: [
+        if (cue == null) ...[
+          const Text("Nobody went out", style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+        ],
+        Text(_banner, style: const TextStyle(fontSize: 18)),
+        const SizedBox(height: 16),
+        for (var seat = 0; seat < 4; seat++)
+          Text(
+            "${_names[seat]}: ${result.cardsLeft[seat]} cards, ${result.handPoints[seat]} this hand, total ${result.runningTotals[seat]}",
+            style: TextStyle(fontSize: 18, color: result.runningTotals[seat] >= 50 ? gold : Colors.white),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: result.roundOver
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text("You can change the player order before the next round is dealt."),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: () => setState(() {
-                          _state = null;
-                          _result = null;
-                          _startingRound = true;
-                          _cover = false;
-                          _selected.clear();
-                        }),
-                        child: const Text("New round"),
-                      ),
-                    ],
-                  )
-                : FilledButton(onPressed: _deal, child: const Text("Deal next hand")),
+        if (bonuses.isNotEmpty) Text(bonuses, style: const TextStyle(fontSize: 16, color: gold)),
+        if (roundWinner != null) ...[
+          const SizedBox(height: 8),
+          Text("Round winner: $roundWinner", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: gold)),
+        ],
+        if (_deck != null && _commitment != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            commitDeck(parseCards(_deck!.split(","))).commitment == _commitment
+                ? "The revealed deal matches the commitment made at the start."
+                : "The revealed deal does not match.",
+            style: const TextStyle(fontSize: 16),
           ),
         ],
-      ),
+      ],
     );
   }
 }

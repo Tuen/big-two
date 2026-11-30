@@ -16,7 +16,7 @@ You can copy, change, and use this card art commercially. Attribution is not req
 
 ## Flourish sounds
 
-The win celebration plays two sounds, and only while Sounds is on.
+The win celebration is synthesised in the browser, and only while Sounds is on. These recordings are not shipped. They stay in the repository:
 
 - `app/assets/sounds/swoosh.wav` is an original noise sweep made for this app. It is dedicated to the public domain under CC0 1.0.
 - `app/assets/sounds/fanfare.wav` is Kenney's `jingles_NES00.ogg` from the Short Music Jingles pack (Kenney Vleugels, www.kenney.nl), converted from Ogg Vorbis to a mono WAV. The pack is CC0 1.0. Credit is not required. Source: https://opengameart.org/content/85-short-music-jingles and https://kenney.nl/assets/music-jingles
