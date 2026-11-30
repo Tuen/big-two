@@ -10,6 +10,7 @@ import "package:big_two/rules/cards.dart";
 import "package:big_two/rules/combo.dart";
 import "package:big_two/rules/commit.dart";
 import "package:big_two/rules/game.dart";
+import "package:big_two/rules/score.dart";
 import "package:big_two/sound/table_sounds.dart";
 import "package:big_two/theme.dart";
 import "package:big_two/widgets/full_table_prompt.dart";
@@ -101,7 +102,6 @@ class _OnlinePageState extends State<OnlinePage> with WidgetsBindingObserver {
   String? _leftoverFor;
   List<List<PlayingCard>>? _leftovers;
   bool _leftoversHidden = false;
-  String? _flourishDone;
 
   @override
   void initState() {
@@ -312,7 +312,7 @@ class _OnlinePageState extends State<OnlinePage> with WidgetsBindingObserver {
     final cardsChanged = previous == null || previous.yourCards.join(",") != next.yourCards.join(",");
     _view = next;
     _error = null;
-    if (next.status == "complete") _requestLeftovers(next);
+    if (next.status == "hand_end" || next.status == "round_end") _requestLeftovers(next);
     if (newHand || cardsChanged) {
       _order = sortCards(parseCards(next.yourCards), "rank").map(formatCard).toList();
     } else {
@@ -1231,9 +1231,9 @@ class _OnlinePageState extends State<OnlinePage> with WidgetsBindingObserver {
   Widget _summary(TableSnapshot view) {
     final result = view.result;
     final names = [for (final seat in view.seats) seat.name == null ? "Empty" : _seatTitle(seat)];
-    final handKey = "${view.tableId}:${view.round}:${view.hand}";
-    final celebrate = result?.winner != null && _flourishDone != handKey;
     final winner = result?.winner == null ? "Nobody went out" : "${names[result!.winner!]} wins the hand";
+    final roundWinner = result == null ? null : roundWinnerName(names, result.runningTotals, result.roundOver);
+    final bonuses = result == null ? "" : result.bonuses.map((bonus) => "${bonus["player"]} ${bonus["combo"]} +${bonus["pointsEach"]}").join("; ");
     final matches = view.deckReveal == null || view.commitment == null
         ? null
         : commitDeck(parseCards(view.deckReveal!.split(","))).commitment == view.commitment;
@@ -1268,16 +1268,7 @@ class _OnlinePageState extends State<OnlinePage> with WidgetsBindingObserver {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                if (celebrate)
-                  WinFlourish(
-                    name: names[result!.winner!],
-                    cards: (view.trick?.cards ?? const <String>[]).map(parseCard).toList(),
-                    onDone: () {
-                      if (mounted) setState(() => _flourishDone = handKey);
-                    },
-                  )
-                else
-                  WinnerPulse(text: winner),
+                WinnerPulse(text: winner),
                 if (view.message.endsWith("plays their last card")) ...[
                   const SizedBox(height: 8),
                   Text(view.message, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
@@ -1285,22 +1276,26 @@ class _OnlinePageState extends State<OnlinePage> with WidgetsBindingObserver {
                 const SizedBox(height: 12),
                 if (result != null)
                   for (var seat = 0; seat < 4; seat++) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        "${names[seat]}: ${result.cardsLeft[seat]} cards, ${result.handPoints[seat]} this hand, total ${result.runningTotals[seat]}",
-                        style: TextStyle(fontSize: 18, color: result.runningTotals[seat] >= 50 ? gold : Colors.white),
-                      ),
+                    Text(
+                      "${names[seat]}: ${result.cardsLeft[seat]} cards, ${result.handPoints[seat]} this hand, total ${result.runningTotals[seat]}",
+                      style: TextStyle(fontSize: 18, color: result.runningTotals[seat] >= 50 ? gold : Colors.white),
                     ),
-                    if (!celebrate && _leftovers != null) LeftoverCards(cards: _leftovers![seat]),
+                    if (_standInDetail(view.seats[seat]) != null)
+                      Text(_standInDetail(view.seats[seat])!, style: const TextStyle(fontSize: 14, color: Colors.white70)),
+                    if (_leftovers != null) LeftoverCards(cards: _leftovers![seat]),
                   ],
-                if (!celebrate && _leftovers == null && _leftoversHidden)
+                if (_leftovers == null && _leftoversHidden)
                   Text(
                     view.watching
                         ? "You are watching, so the other players' leftover cards stay hidden."
                         : "The leftover cards could not be read from the saved hand.",
                     style: const TextStyle(fontSize: 16, color: Colors.white70),
                   ),
+                if (bonuses.isNotEmpty) Text(bonuses, style: const TextStyle(fontSize: 16, color: gold)),
+                if (roundWinner != null) ...[
+                  const SizedBox(height: 8),
+                  Text("Round winner: $roundWinner", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: gold)),
+                ],
                 if (matches != null)
                   Text(matches ? "The revealed deal matches the commitment." : "The revealed deal does not match.", style: const TextStyle(fontSize: 16)),
                 if (_scoreLine(view) != null) Text(_scoreLine(view)!, style: const TextStyle(fontSize: 18)),

@@ -1,5 +1,6 @@
 import "package:big_two/rules/cards.dart";
 import "package:big_two/rules/game.dart";
+import "package:big_two/widgets/table_view.dart";
 import "package:big_two/widgets/win_flourish.dart";
 import "package:flutter/material.dart" hide Step;
 import "package:flutter_test/flutter_test.dart";
@@ -39,6 +40,14 @@ void main() {
     await tester.pump();
     expect(find.text("Ada wins!"), findsOneWidget);
     expect(find.byKey(const Key("confetti")), findsNothing);
+  });
+
+  testWidgets("the winner heading pulses and then stays", (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: WinnerPulse(text: "Ada wins the hand")));
+    expect(find.text("Ada wins the hand"), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 2300));
+    expect(find.text("Ada wins the hand"), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets("the flourish stays up for about three seconds", (tester) async {

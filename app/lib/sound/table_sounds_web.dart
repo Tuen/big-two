@@ -105,15 +105,15 @@ Future<void> _playBuffer(ByteData data, double delay, int gen) async {
 }
 
 void playHandOver(bool roundOver) {
-  _tone(523, 0, 0.1, 0.14, "triangle");
-  _tone(659, 0.1, 0.1, 0.14, "triangle");
-  _tone(784, 0.2, 0.16, 0.16, "triangle");
+  _tone(523, 0, 0.1, 0.14, "triangle", floor: 0.0001);
+  _tone(659, 0.1, 0.1, 0.14, "triangle", floor: 0.0001);
+  _tone(784, 0.2, 0.16, 0.16, "triangle", floor: 0.0001);
   if (roundOver) {
-    _tone(1046, 0.36, 0.22, 0.16, "triangle");
+    _tone(1046, 0.36, 0.22, 0.16, "triangle", floor: 0.0001);
   }
 }
 
-void _tone(num freq, num start, num duration, num volume, String type) {
+void _tone(num freq, num start, num duration, num volume, String type, {num floor = 0.001}) {
   final ctx = _ctx;
   if (ctx == null) return;
   try {
@@ -127,7 +127,7 @@ void _tone(num freq, num start, num duration, num volume, String type) {
     final begin = now + start.toDouble();
     final end = begin + duration.toDouble();
     amp.callMethod("setValueAtTime".toJS, volume.toJS, begin.toJS);
-    amp.callMethod("exponentialRampToValueAtTime".toJS, 0.001.toJS, end.toJS);
+    amp.callMethod("exponentialRampToValueAtTime".toJS, floor.toJS, end.toJS);
     final destination = ctx.getProperty("destination".toJS) as JSObject;
     osc.callMethod("connect".toJS, gain);
     gain.callMethod("connect".toJS, destination);
