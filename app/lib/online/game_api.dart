@@ -1,3 +1,4 @@
+import "package:big_two/online/leftovers.dart";
 import "package:big_two/online/snapshot.dart";
 import "package:big_two/rules/cards.dart";
 import "package:big_two/rules/game.dart";
@@ -56,25 +57,28 @@ class GameApi {
       if (row == null) return null;
       final deck = row["deck_reveal"]?.toString() ?? "";
       if (deck.isEmpty) return null;
-      final rawEvents = await client.from("events").select("seq, seat_index, kind, payload").eq("hand_id", row["id"]).order("seq");
+      final rawEvents = await client
+          .from("events")
+          .select("seq, seat_index, kind, payload")
+          .eq("hand_id", row["id"])
+          .order("seq", ascending: true);
       final events = [
         for (final item in rawEvents as List)
-          ReplayEvent(
+          LoggedPlay(
+            seq: _asInt(_asMap(item)["seq"]),
             kind: _asMap(item)["kind"]?.toString() ?? "pass",
             seat: _asInt(_asMap(item)["seat_index"]),
             cards: _eventCards(_asMap(item)["payload"]),
           ),
       ];
-      final step = replay(
-        parseCards(deck.split(",")),
-        _ints(row["running_at_start"]),
-        row["first_hand"] == true,
-        row["previous_winner"] == null ? null : _asInt(row["previous_winner"]),
-        events,
-        settings,
+      return leftoversFromSaved(
+        deckReveal: deck,
+        runningAtStart: _ints(row["running_at_start"]),
+        firstHand: row["first_hand"] == true,
+        previousWinner: row["previous_winner"] == null ? null : _asInt(row["previous_winner"]),
+        events: events,
+        settings: settings,
       );
-      if (step is! StepOk || step.state.status != "complete") return null;
-      return step.state.hands;
     } catch (_) {
       return null;
     }
