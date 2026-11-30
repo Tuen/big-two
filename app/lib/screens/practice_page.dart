@@ -7,6 +7,7 @@ import "package:big_two/rules/cards.dart";
 import "package:big_two/rules/combo.dart";
 import "package:big_two/rules/commit.dart";
 import "package:big_two/rules/game.dart";
+import "package:big_two/rules/score.dart";
 import "package:big_two/sound/table_sounds.dart";
 import "package:big_two/theme.dart";
 import "package:big_two/widgets/leave_guard.dart";
@@ -69,7 +70,6 @@ class _PracticePageState extends State<PracticePage> {
   int _lastCardGen = 0;
   Timer? _autoplay;
   int _autoplayGen = 0;
-  int? _flourishHand;
 
   @override
   void initState() {
@@ -916,8 +916,9 @@ class _PracticePageState extends State<PracticePage> {
 
   Widget _summary(HandState state) {
     final result = _result!;
-    final celebrate = result.winner != null && _flourishHand != _hands.length;
     final winner = result.winner == null ? "Nobody went out" : "${_names[result.winner!]} wins the hand";
+    final roundWinner = roundWinnerName(_names, result.runningTotals, result.roundOver);
+    final bonuses = result.bonuses.map((bonus) => "${_names[bonus.seat]} ${bonus.combo} +${bonus.pointsEach}").join("; ");
     return Scaffold(
       appBar: AppBar(title: Text(result.roundOver ? "Round over" : "Hand over"), actions: [
         TextButton(onPressed: _scores, child: const Text("Scores")),
@@ -928,16 +929,7 @@ class _PracticePageState extends State<PracticePage> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                if (celebrate)
-                  WinFlourish(
-                    name: _names[result.winner!],
-                    cards: state.trickCards.map(parseCard).toList(),
-                    onDone: () {
-                      if (mounted) setState(() => _flourishHand = _hands.length);
-                    },
-                  )
-                else
-                  WinnerPulse(text: winner),
+                WinnerPulse(text: winner),
                 const SizedBox(height: 8),
                 Text(_banner, style: const TextStyle(fontSize: 18)),
                 const SizedBox(height: 16),
@@ -946,7 +938,12 @@ class _PracticePageState extends State<PracticePage> {
                     "${_names[seat]}: ${result.cardsLeft[seat]} cards, ${result.handPoints[seat]} this hand, total ${result.runningTotals[seat]}",
                     style: TextStyle(fontSize: 18, color: result.runningTotals[seat] >= 50 ? gold : Colors.white),
                   ),
-                  if (!celebrate) LeftoverCards(cards: state.hands[seat]),
+                  LeftoverCards(cards: state.hands[seat]),
+                ],
+                if (bonuses.isNotEmpty) Text(bonuses, style: const TextStyle(fontSize: 16, color: gold)),
+                if (roundWinner != null) ...[
+                  const SizedBox(height: 8),
+                  Text("Round winner: $roundWinner", style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: gold)),
                 ],
                 if (_deck != null && _commitment != null) ...[
                   const SizedBox(height: 8),

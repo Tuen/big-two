@@ -807,7 +807,19 @@ class _WinnerPulseState extends State<WinnerPulse> with SingleTickerProviderStat
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 280))..repeat(reverse: true, count: 4);
+    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 280));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _pulseFourTimes());
+  }
+
+  /// 1.0 to 1.06 and back, 280ms each way, four times, then hold still.
+  Future<void> _pulseFourTimes() async {
+    if (!mounted || MediaQuery.of(context).disableAnimations) return;
+    for (var time = 0; time < 4; time++) {
+      if (!mounted) return;
+      await _pulse.forward();
+      if (!mounted) return;
+      await _pulse.reverse();
+    }
   }
 
   @override
